@@ -136,6 +136,20 @@ function afficherOperations(){
  const liste=operationsLocales.filter(o=>(o.action+' '+o.details+' '+o.acteur).toLowerCase().includes(q));
  cible.innerHTML=liste.length?liste.map(o=>`<div style="padding:10px;border-bottom:1px solid #EFE3D0"><b>${echapper(o.action)}</b><div class="muted">${new Date(o.date).toLocaleString('fr-FR')} • ${echapper(o.acteur)}</div><div>${echapper(o.details)}</div></div>`).join(''):'<p class="small">Aucune opération enregistrée sur cet appareil.</p>';
 }
+function reinitialiserHistoriqueOperations(){
+ if(roleCourant!=='admin'){alert('Action réservée à l’administrateur.');return;}
+ if(!confirm('Supprimer définitivement tout l’historique des opérations enregistré sur cet appareil ? Les fiches visiteurs et la corbeille ne seront pas touchées.'))return;
+ try{
+  operationsLocales=[];
+  localStorage.removeItem(CLE_OPERATIONS);
+  const recherche=document.getElementById('rechercheOperation');
+  if(recherche)recherche.value='';
+  afficherOperations();
+  alert('Historique des opérations réinitialisé sur cet appareil.');
+ }catch(e){
+  alert('Impossible de réinitialiser l’historique : '+(e.message||'Erreur de stockage local.'));
+ }
+}
 function afficherQrVisiteur(idx){
  const v=visiteurs[idx];if(!v)return;const donnees=JSON.stringify({application:'SP-BADGE',badge:v.badge,nom:v.nom,prenom:v.prenom,date:v.date,statut:v.statut});
  const w=window.open('','_blank');if(!w){alert('Autorise les fenêtres pop-up pour afficher le QR Code.');return;}
@@ -392,7 +406,7 @@ function showPage(p){
  }
  if(p==='badges'){let cases='';for(let i=1;i<=20;i++){const n=String(i).padStart(2,'0');const v=presents.find(x=>x.badge===n);cases+=`<div style="border-radius:12px;padding:12px;text-align:center;border:2px solid ${v?'#25D366':'#D9C9B0'};background:${v?'#E8F5E9':'#FFFBF2'}"><b>🪪 ${n}</b><br><span class="small">${v?v.prenom+' '+v.nom+'<br>chez '+(v.rencontre||'—'):'✅ Libre'}</span></div>`;}c.innerHTML=`<div class="card"><h2>🪪 État des badges</h2><p class="small"><b>${presents.length}</b> badge(s) sorti(s) sur 20 • <b>${20-presents.length}</b> libre(s).</p><div style="display:grid;grid-template-columns:repeat(4,1fr);gap:10px">${cases}</div><p><button class="gold" onclick="imprimerBadges()">🖨️ Imprimer l'état des badges</button></p></div>`;}
   if(p==='operations'){
-  c.innerHTML=`<div class="card"><h2>🧾 Historique des opérations</h2><p class="small">Journal des actions effectuées depuis cet appareil.</p><input id="rechercheOperation" placeholder="🔍 Rechercher une opération, un détail ou un agent..." oninput="afficherOperations()"><div class="toolbar"><button class="light" onclick="document.getElementById('rechercheOperation').value='';afficherOperations()">↺ Réinitialiser</button><button class="gold" onclick="exporterJournalOperations()">📥 Exporter le journal</button></div><div id="listeOperations"></div></div>`;
+  c.innerHTML=`<div class="card"><h2>🧾 Historique des opérations</h2><p class="small">Journal des actions effectuées depuis cet appareil.</p><input id="rechercheOperation" placeholder="🔍 Rechercher une opération, un détail ou un agent..." oninput="afficherOperations()"><div class="toolbar"><button class="light" onclick="document.getElementById('rechercheOperation').value='';afficherOperations()">↺ Effacer la recherche</button><button class="gold" onclick="exporterJournalOperations()">📥 Exporter le journal</button>${roleCourant==='admin'?'<button class="red" onclick="reinitialiserHistoriqueOperations()">🗑️ Réinitialiser tout l’historique</button>':''}</div><div id="listeOperations"></div></div>`;
   afficherOperations();
  }
  if(p==='administration'){
